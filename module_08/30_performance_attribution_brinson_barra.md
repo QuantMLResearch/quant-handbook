@@ -111,21 +111,32 @@ $$1 + R = \prod_{t=1}^T (1 + R_t)$$
 单期归因项直接简单累加会产生巨大的几何残差扭曲。
 
 ### 4.1 Carino 对数链接因子数学推导
-Carino (1999) 证明，通过定义复合对数转换标度因子，可将多期几何收益精确转化为可加线性形式：
 
-设第 $t$ 期的组合连续对数转换因子为：
-$$k_t = \frac{\ln(1 + R_{p, t})}{R_{p, t}}$$
+设 $R_{p,t}$ 和 $R_{b,t}$ 为同一期的组合和基准收益率。分别复利得到全区间收益：
+$$R_p=\prod_t(1+R_{p,t})-1,\qquad R_b=\prod_t(1+R_{b,t})-1.$$
 
-整个多期大区间的全局连续对数转换因子为：
-$$K = \frac{\ln(1 + R_p)}{R_p} = \frac{\sum_{t=1}^T \ln(1 + R_{p, t})}{R_p}$$
+对任意 $p,b>-1$，定义对数差商（相等时取连续极限）：
+$$k(p,b)=\begin{cases}
+\dfrac{\ln(1+p)-\ln(1+b)}{p-b}, & p\ne b,\\[6pt]
+\dfrac{1}{1+p}, & p=b.
+\end{cases}$$
 
-定义第 $t$ 期的**时间平滑链接乘数**为：
-$$c_t = \frac{k_t}{K} = \frac{\ln(1 + R_{p, t})}{R_{p, t}} \cdot \frac{R_p}{\ln(1 + R_p)}$$
+第 $t$ 期的链接乘数为 $c_t=k(R_{p,t},R_{b,t})/k(R_p,R_b)$。若单期各项主动贡献 $e_{j,t}$ 加总为 $R_{p,t}-R_{b,t}$，则全区间第 $j$ 项贡献为 $\sum_t c_t e_{j,t}$，且：
+$$\sum_{j,t} c_t e_{j,t}
+=\frac{\sum_t [\ln(1+R_{p,t})-\ln(1+R_{b,t})]}{k(R_p,R_b)}
+=R_p-R_b.$$
 
-利用该链接乘数对单期归因项进行时间缩放，多期累计总效应满足**严密可加性**：
-$$A_{\text{total}} = \sum_{t=1}^T c_t A_t, \quad S_{\text{total}} = \sum_{t=1}^T c_t S_t, \quad I_{\text{total}} = \sum_{t=1}^T c_t I_t$$
+这里的累计主动收益是两条净值各自复利后的收益率之差，不是净值比减一。若按净收益归因，组合和基准都使用各自的净收益；费用贡献与配置、选择、交互等分项使用同一乘数，不能跨期直接相加。
 
-$$R_{p, \text{total}} - R_{b, \text{total}} = A_{\text{total}} + S_{\text{total}} + I_{\text{total}} + \text{Fees}$$
+### 4.2 两期对账样例
+
+| 子期 | 组合净收益 | 基准净收益 | 单期主动收益 |
+| :--- | ---: | ---: | ---: |
+| 第 1 期 | +10.00% | +5.00% | +5.00% |
+| 第 2 期 | −5.00% | +2.00% | −7.00% |
+| 全区间 | +4.50% | +7.10% | **−2.60%** |
+
+单期主动收益直接相加为 −200 个基点；Carino 链接后为 **−260 个基点**，与分别复利后的收益差一致。若链接系数只使用组合收益，这个例子会得到 −246.95 个基点，无法对账。
 
 ---
 
@@ -181,7 +192,7 @@ flowchart LR
 
 ## 7. 工业级归因对账引擎实战
 
-在 `tutorial/examples/lecture_30_performance_attribution_brinson_barra.py` 中，我们实现了生产级 `AsharePerformanceAttributionEngine`：
+在 `examples/lecture_30_performance_attribution_brinson_barra.py` 中，`AsharePerformanceAttributor` 演示单期归因：
 1. 支持完整的 Brinson-Fachler 行业配置、个股选择、交互项与现金对账拆解；
 2. 原生支持 Barra 结构化因子损益剥离，精确核对行业收益、风格收益与特异残差；
 3. 输出基点级（bps）精确度的加总核对报告，闭合误差严格低于 $10^{-6}$。
@@ -193,6 +204,10 @@ python3 -m examples.lecture_30_performance_attribution_brinson_barra
 ```
 
 <<< @/examples/lecture_30_performance_attribution_brinson_barra.py
+
+第 4 节的跨期链接单独演示，可运行 `python3 -m examples.lecture_30_carino_linking` 验证两期例子、相等收益、零累计主动收益和费用口径。
+
+<<< @/examples/lecture_30_carino_linking.py
 
 ---
 
